@@ -26,3 +26,11 @@
 
 \- Why: symbol as the key preserves per-symbol ordering, like per-account ordering in banking.
 
+## Day 3
+- Generated Spring Boot project (Maven, Java 21) with Web, Kafka, JPA, Postgres, Flyway, Actuator.
+- Flyway owns the schema (V1 creates price_history); Hibernate only validates (ddl-auto: validate).
+- Used NUMERIC for prices to avoid floating-point errors.
+- Bug: "password authentication failed" because a local Windows Postgres was also on port 5432.
+  Found it with `netstat -ano | findstr :5432`; fixed by mapping the container to 5433:5432.
+- Second gotcha: changing the port mapping needed `docker compose up -d --force-recreate postgres`.
+
