@@ -34,3 +34,15 @@
   Found it with `netstat -ano | findstr :5432`; fixed by mapping the container to 5433:5432.
 - Second gotcha: changing the port mapping needed `docker compose up -d --force-recreate postgres`.
 
+## Day 4
+- Declared `market.ticks` topic (3 partitions) as a bean; TickProducer publishes random-walk ticks every 500 ms, keyed by symbol.
+- Used BigDecimal for prices; send is async with a completion callback.
+- Bug: ClassNotFoundException for Jackson 2 classes. Spring Boot 4 uses Jackson 3, so switched to JacksonJsonSerializer.
+- Verified each symbol stays in one partition (AAPL/MSFT/GOOG on 0, TSLA/AMZN on 2); partition 1 empty due to key skew.
+
+## Day 5
+- Market concept: bid, ask, spread, quote vs. trade. My ticks are last-trade prices only, so no spread until the order book.
+- TickConsumer (@KafkaListener, group tick-consumers) updates LatestPriceStore (ConcurrentHashMap).
+- Config: JacksonJsonDeserializer with trusted packages and a default type.
+- Bug: "No group.id found in consumer config" caused by YAML nesting of the consumer block.
+- Verified lag stays near 0 and a restart resumes from committed offsets.
