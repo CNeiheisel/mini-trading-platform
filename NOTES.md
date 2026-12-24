@@ -46,3 +46,16 @@
 - Config: JacksonJsonDeserializer with trusted packages and a default type.
 - Bug: "No group.id found in consumer config" caused by YAML nesting of the consumer block.
 - Verified lag stays near 0 and a restart resumes from committed offsets.
+
+## Day 6
+- TickPersister buffers ticks in a bounded queue; a scheduled task batch-inserts into price_history every second.
+- Tradeoff: offset commits before the DB write, so a crash can lose ~1s of history (acceptable here; orders will need stronger guarantees).
+- REST: GET /prices/{symbol} (404 if unknown), /history with a capped limit.
+- Tests: store, persister (Mockito), controller (standalone MockMvc).
+
+## Day 7
+- Market concept: OHLC = open/high/low/close of a time window; candle body = open to close, wicks = high/low; volume = shares traded (I use tick count for now).
+- Candle record is immutable; with(price) returns a new candle.
+- CandleAggregator: one in-progress candle per symbol, windows snapped with truncatedTo(MINUTES), uses tick event time.
+- Late ticks ignored (real systems use watermarks/allowed lateness).
+- Tests cover OHLC math, window rollover, symbol independence, late ticks.
