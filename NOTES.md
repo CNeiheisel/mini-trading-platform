@@ -59,3 +59,23 @@
 - CandleAggregator: one in-progress candle per symbol, windows snapped with truncatedTo(MINUTES), uses tick event time.
 - Late ticks ignored (real systems use watermarks/allowed lateness).
 - Tests cover OHLC math, window rollover, symbol independence, late ticks.
+
+## Day 8
+- Flyway V2 creates the `candles` table with a composite primary key (symbol, window_start): one candle per symbol per minute.
+- CandleRepository upserts with ON CONFLICT DO UPDATE, so saving the same candle twice is safe (idempotent).
+- CandleFlusher drains completed candles every 5s and batch-saves them. Weakness: a failed save loses them,
+  unlike TickPersister, which re-queues.
+- GET /candles/{symbol} returns the live in-progress candle first, then stored candles, newest first (limit capped at 200).
+- Bug: port 8080 was already in use, so spring-boot:run failed while an OLD copy kept serving old code.
+  Fix: netstat -ano | findstr :8080, then taskkill. Habit: check the port before every run.
+- Bug: /candles returned 404 because TickConsumer never called candles.onTick(tick). The field and constructor
+  compiled fine, so nothing flagged it. Found it with grep.
+  Lesson: wiring a dependency is not the same as using it. A test that pushes a tick through the consumer would have caught it.
+- Design note: an empty result isn't an error, so "no candles yet" should return [] rather than 404.
+
+## Day 9
+- Market concepts: order book (bids high-to-low, asks low-to-high), limit vs market orders, crossing,
+  price-time priority, partial fills, slippage. Trades execute at the resting order's price.
+- Design: one book per symbol, TreeMap per side, FIFO queue per price level, single-threaded access (Day 14).
+- Order validates in the constructor; only `remaining` is mutable; `sequence` breaks time-priority ties.
+- Trade is an immutable record. Prices BigDecimal, quantities long.

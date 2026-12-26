@@ -33,6 +33,7 @@ public class TickConsumer {
                    @Header(KafkaHeaders.OFFSET) long offset) {
     store.update(tick.symbol(), tick.price());
     persister.enqueue(tick);
+    candles.onTick(tick);
     log.debug("Tick {} {} (partition {}, offset {})",
             tick.symbol(), tick.price(), partition, offset);
     }
