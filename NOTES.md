@@ -79,3 +79,10 @@
 - Design: one book per symbol, TreeMap per side, FIFO queue per price level, single-threaded access (Day 14).
 - Order validates in the constructor; only `remaining` is mutable; `sequence` breaks time-priority ties.
 - Trade is an immutable record. Prices BigDecimal, quantities long.
+
+## Day 10
+- OrderBook: bids TreeMap (reverse order), asks TreeMap (natural), ArrayDeque FIFO per price level, byId index.
+- firstKey() gives best bid/ask in O(log n); getSpread() = best ask - best bid (empty if a side is empty).
+- TreeMap uses compareTo, so 150.0 and 150.00 share a level (HashMap would split them).
+- Single-threaded by design; no locks inside the book.
+- Matching (crossing orders) comes Day 11, so crossed books are possible for now.
