@@ -33,63 +33,59 @@ class OrderBookTest {
 
     @Test
     void bestBidIsHighestBuyPrice() {
-        book.addLimit(limit("b1", Side.BUY, "149.80", 100));
-        book.addLimit(limit("b2", Side.BUY, "149.95", 200));
-        book.addLimit(limit("b3", Side.BUY, "149.90", 500));
+        book.submit(limit("b1", Side.BUY, "149.80", 100));
+        book.submit(limit("b2", Side.BUY, "149.95", 200));
+        book.submit(limit("b3", Side.BUY, "149.90", 500));
         assertEquals(0, new BigDecimal("149.95").compareTo(book.bestBid().orElseThrow()));
     }
 
     @Test
     void bestAskIsLowestSellPrice() {
-        book.addLimit(limit("s1", Side.SELL, "150.20", 100));
-        book.addLimit(limit("s2", Side.SELL, "150.05", 100));
-        book.addLimit(limit("s3", Side.SELL, "150.10", 300));
+        book.submit(limit("s1", Side.SELL, "150.20", 100));
+        book.submit(limit("s2", Side.SELL, "150.05", 100));
+        book.submit(limit("s3", Side.SELL, "150.10", 300));
         assertEquals(0, new BigDecimal("150.05").compareTo(book.bestAsk().orElseThrow()));
     }
 
     @Test
     void spreadIsBestAskMinusBestBid() {
-        book.addLimit(limit("b1", Side.BUY, "149.95", 200));
-        book.addLimit(limit("s1", Side.SELL, "150.05", 100));
+        book.submit(limit("b1", Side.BUY, "149.95", 200));
+        book.submit(limit("s1", Side.SELL, "150.05", 100));
         assertEquals(0, new BigDecimal("0.10").compareTo(book.getSpread().orElseThrow()));
     }
 
     @Test
     void spreadIsEmptyWithOnlyOneSide() {
-        book.addLimit(limit("b1", Side.BUY, "149.95", 200));
+        book.submit(limit("b1", Side.BUY, "149.95", 200));
         assertTrue(book.getSpread().isEmpty());
     }
 
     @Test
     void sameLevelQuantitiesAdd() {
-        book.addLimit(limit("b1", Side.BUY, "149.95", 200));
-        book.addLimit(limit("b2", Side.BUY, "149.95", 300));
+        book.submit(limit("b1", Side.BUY, "149.95", 200));
+        book.submit(limit("b2", Side.BUY, "149.95", 300));
         assertEquals(500, book.quantityAt(Side.BUY, new BigDecimal("149.95")));
         assertEquals(1, book.levels(Side.BUY));
     }
 
     @Test
     void equalPricesWithDifferentScaleShareOneLevel() {
-        book.addLimit(limit("b1", Side.BUY, "150.0", 100));
-        book.addLimit(limit("b2", Side.BUY, "150.00", 100));
+        book.submit(limit("b1", Side.BUY, "150.0", 100));
+        book.submit(limit("b2", Side.BUY, "150.00", 100));
         assertEquals(1, book.levels(Side.BUY));
     }
 
     @Test
     void rejectsDuplicateOrderId() {
-        book.addLimit(limit("b1", Side.BUY, "149.95", 200));
+        book.submit(limit("b1", Side.BUY, "149.95", 200));
         assertThrows(IllegalArgumentException.class,
-                () -> book.addLimit(limit("b1", Side.BUY, "149.90", 100)));
+                () -> book.submit(limit("b1", Side.BUY, "149.90", 100)));
     }
 
     @Test
-    void rejectsMarketOrdersAndWrongSymbol() {
-        Order market = new Order("m1", "AAPL", Side.BUY, OrderType.MARKET,
-                null, 10, Instant.now(), ++seq);
-        assertThrows(IllegalArgumentException.class, () -> book.addLimit(market));
-
+    void rejectsWrongSymbol() {
         Order other = new Order("x1", "MSFT", Side.BUY, OrderType.LIMIT,
                 new BigDecimal("300"), 10, Instant.now(), ++seq);
-        assertThrows(IllegalArgumentException.class, () -> book.addLimit(other));
+        assertThrows(IllegalArgumentException.class, () -> book.submit(other));
     }
 }

@@ -86,3 +86,10 @@
 - TreeMap uses compareTo, so 150.0 and 150.00 share a level (HashMap would split them).
 - Single-threaded by design; no locks inside the book.
 - Matching (crossing orders) comes Day 11, so crossed books are possible for now.
+
+## Day 11
+- submit(order): walk opposite levels best-first, FIFO within a level, trade at the resting price.
+- qty = min(incoming remaining, resting remaining) handles partial fills on both sides.
+- Filled resting orders leave the queue and byId; empty levels are removed from the TreeMap.
+- Limit leftovers rest; market leftovers are discarded.
+- Book can no longer be crossed after submit.

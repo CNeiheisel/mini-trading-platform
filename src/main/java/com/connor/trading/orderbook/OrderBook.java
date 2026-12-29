@@ -1,9 +1,12 @@
 package com.connor.trading.orderbook;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
@@ -23,21 +26,73 @@ public class OrderBook {
         this.symbol = symbol;
     }
 
-    /** Rests a limit order in the book. Matching comes on Day 11. */
-    public void addLimit(Order order) {
-        if (order.type() != OrderType.LIMIT) {
-            throw new IllegalArgumentException("only limit orders can rest in the book");
-        }
+    /** Matches the order against the book, rests any limit leftover, returns the trades. */
+    public List<Trade> submit(Order order) {
         if (!order.symbol().equals(symbol)) {
             throw new IllegalArgumentException("wrong symbol for this book");
         }
         if (byId.containsKey(order.id())) {
             throw new IllegalArgumentException("duplicate order id " + order.id());
         }
+
+        List<Trade> trades = new ArrayList<>();
+        TreeMap<BigDecimal, ArrayDeque<Order>> opposite = sideOf(order.side().opposite());
+
+        while (!order.isFilled() && !opposite.isEmpty()) {
+            Map.Entry<BigDecimal, ArrayDeque<Order>> best = opposite.firstEntry();
+            BigDecimal levelPrice = best.getKey();
+
+            if (!crosses(order, levelPrice)) {
+                break;                                   // best opposite price is not good enough
+            }
+
+            ArrayDeque<Order> queue = best.getValue();
+            while (!order.isFilled() && !queue.isEmpty()) {
+                Order resting = queue.peekFirst();       // oldest order at this price
+                long qty = Math.min(order.remaining(), resting.remaining());
+
+                order.fill(qty);
+                resting.fill(qty);
+
+                trades.add(order.side() == Side.BUY
+                        ? new Trade(symbol, levelPrice, qty, order.id(), resting.id(), Instant.now())
+                        : new Trade(symbol, levelPrice, qty, resting.id(), order.id(), Instant.now()));
+
+                if (resting.isFilled()) {
+                    queue.pollFirst();
+                    byId.remove(resting.id());
+                }
+            }
+            if (queue.isEmpty()) {
+                opposite.remove(levelPrice);             // keep firstKey() meaningful
+            }
+        }
+
+        // leftover: limit orders rest, market orders are dropped
+        if (!order.isFilled() && order.type() == OrderType.LIMIT) {
+            rest(order);
+        }
+        return trades;
+    }
+
+    /** Rests a leftover limit order in the book. Called only by submit. */
+    private void rest(Order order) {
+        if (order.type() != OrderType.LIMIT) {
+            throw new IllegalArgumentException("only limit orders can rest in the book");
+        }
         sideOf(order.side())
                 .computeIfAbsent(order.price(), p -> new ArrayDeque<>())
                 .addLast(order);                 // tail = latest = lowest time priority
         byId.put(order.id(), order);
+    }
+
+    private boolean crosses(Order incoming, BigDecimal levelPrice) {
+        if (incoming.type() == OrderType.MARKET) {
+            return true;                                 // market orders take any price
+        }
+        return incoming.side() == Side.BUY
+                ? incoming.price().compareTo(levelPrice) >= 0
+                : incoming.price().compareTo(levelPrice) <= 0;
     }
 
     public Optional<BigDecimal> bestBid() {
