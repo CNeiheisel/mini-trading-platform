@@ -93,3 +93,12 @@
 - Filled resting orders leave the queue and byId; empty levels are removed from the TreeMap.
 - Limit leftovers rest; market leftovers are discarded.
 - Book can no longer be crossed after submit.
+
+## Day 12
+- Order types: market (certain fill, uncertain price), limit (certain price, uncertain fill), stop/stop-limit (triggered).
+  Time in force: day, GTC, IOC, FOK. My market-order leftover behaves like IOC.
+- Depth of book: Level 1 = best bid/ask; Level 2 = several levels with quantity. Liquidity = how easily you trade without moving price.
+- OrderBook.cancel(id): O(1) lookup via byId, O(n) removal within one level (ArrayDeque.remove); removes empty levels.
+  Real engines use a linked list with node pointers for O(1).
+- OrderBook.depth(side, n) returns PriceLevel(price, quantity, orders), best first.
+- Tests: cancel after partial fill, queue order preserved after a middle cancel, canceled order can't match.

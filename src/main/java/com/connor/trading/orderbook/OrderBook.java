@@ -131,4 +131,37 @@ public class OrderBook {
     private TreeMap<BigDecimal, ArrayDeque<Order>> sideOf(Side side) {
         return side == Side.BUY ? bids : asks;
     }
+        /** Removes a resting order. Returns the order (with its unfilled remainder), or empty if unknown. */
+    public Optional<Order> cancel(String orderId) {
+        Order order = byId.remove(orderId);
+        if (order == null) {
+            return Optional.empty();
+        }
+        TreeMap<BigDecimal, ArrayDeque<Order>> side = sideOf(order.side());
+        ArrayDeque<Order> queue = side.get(order.price());
+        if (queue != null) {
+            queue.remove(order);                 // identity match: Order does not override equals
+            if (queue.isEmpty()) {
+                side.remove(order.price());      // keep firstKey() meaningful
+            }
+        }
+        return Optional.of(order);
+    }
+
+    /** Top N price levels on one side, best price first (Level 2 view). */
+    public List<PriceLevel> depth(Side side, int maxLevels) {
+        List<PriceLevel> out = new ArrayList<>();
+        for (Map.Entry<BigDecimal, ArrayDeque<Order>> e : sideOf(side).entrySet()) {
+            if (out.size() >= maxLevels) {
+                break;
+            }
+            long qty = 0;
+            for (Order o : e.getValue()) {
+                qty += o.remaining();
+            }
+            out.add(new PriceLevel(e.getKey(), qty, e.getValue().size()));
+        }
+        return out;
+    }
+
 }
