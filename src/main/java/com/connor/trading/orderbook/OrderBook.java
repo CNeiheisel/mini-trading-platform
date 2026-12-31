@@ -163,5 +163,33 @@ public class OrderBook {
         }
         return out;
     }
-
+    /** Test helper: throws if the book violates any invariant. */
+    void assertInvariants() {
+        if (!bids.isEmpty() && !asks.isEmpty()
+                && bids.firstKey().compareTo(asks.firstKey()) >= 0) {
+            throw new IllegalStateException("crossed book: bid "
+                    + bids.firstKey() + " >= ask " + asks.firstKey());
+        }
+        int restingCount = 0;
+        for (TreeMap<BigDecimal, ArrayDeque<Order>> side : List.of(bids, asks)) {
+            for (Map.Entry<BigDecimal, ArrayDeque<Order>> e : side.entrySet()) {
+                if (e.getValue().isEmpty()) {
+                    throw new IllegalStateException("empty level at " + e.getKey());
+                }
+                for (Order o : e.getValue()) {
+                    if (o.isFilled()) {
+                        throw new IllegalStateException("filled order still resting: " + o.id());
+                    }
+                    if (byId.get(o.id()) != o) {
+                        throw new IllegalStateException("byId out of sync for " + o.id());
+                    }
+                    restingCount++;
+                }
+            }
+        }
+        if (restingCount != byId.size()) {
+            throw new IllegalStateException("byId has " + byId.size()
+                    + " entries but " + restingCount + " orders rest");
+        }
+    }
 }

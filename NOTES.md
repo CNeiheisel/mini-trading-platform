@@ -102,3 +102,10 @@
   Real engines use a linked list with node pointers for O(1).
 - OrderBook.depth(side, n) returns PriceLevel(price, quantity, orders), best first.
 - Tests: cancel after partial fill, queue order preserved after a middle cancel, canceled order can't match.
+
+## Day 13
+- Added OrderBook.assertInvariants(): never crossed, no empty levels, no filled orders resting, byId matches resting orders.
+- EdgeCaseTest: empty-book market order, exact fill, equal price crosses, 1 cent below doesn't, multi-level sweep,
+  FIFO across several orders, partially filled resting order keeps its queue position, price improvement for the aggressor.
+- Known boundary: the book only tracks resting orders, so id uniqueness over time is enforced elsewhere (idempotency keys, Day 18).
+- RandomizedBookTest: 5000 random submits/cancels with a fixed seed, invariants checked after every step (property-based testing).
