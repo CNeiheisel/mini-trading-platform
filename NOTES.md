@@ -109,3 +109,12 @@
   FIFO across several orders, partially filled resting order keeps its queue position, price improvement for the aggressor.
 - Known boundary: the book only tracks resting orders, so id uniqueness over time is enforced elsewhere (idempotency keys, Day 18).
 - RandomizedBookTest: 5000 random submits/cancels with a fixed seed, invariants checked after every step (property-based testing).
+
+## Day 14
+- Market concepts: market makers quote both sides and earn the spread; matching engines promise fairness and determinism;
+  latency decides who gets picked off and queue position.
+- MatchingEngine: one OrderBook per symbol (ConcurrentHashMap.computeIfAbsent), each owned by a single-thread executor.
+  All operations, including reads, run on the book's thread, so the book needs no locks (thread confinement).
+- Sequence numbers come from an AtomicLong. Limit: assigning before queueing can misorder arrivals; fix by assigning inside the task.
+- Limit: unbounded executor queue, so no backpressure yet.
+- Errors from the book thread arrive as ExecutionException with the original cause.
